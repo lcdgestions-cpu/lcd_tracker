@@ -60,3 +60,9 @@ h3.ca-h2{font-size:.95rem!important}
 .ca-rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--color-border-line);font-size:.72rem;margin-right:8px;color:var(--color-fg-muted);flex:none}
 .ca-rank.top{background:var(--ca-gold);border-color:var(--ca-gold);color:#fff;font-weight:600}
 .ca-low{color:#cf5a5a}
+.ca-msg{border:1px solid var(--color-border-line);border-radius:12px;padding:14px;display:grid;gap:10px}
+.ca-msg-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.ca-msg-guest{background:color-mix(in srgb,var(--color-fg-muted) 8%,transparent);border-radius:8px;padding:10px 12px;white-space:pre-wrap;font-size:.88rem}
+.ca-msg-tag{font-size:.72rem;padding:2px 9px;border-radius:999px;border:1px solid var(--color-border-line);color:var(--color-fg-muted)}
+.ca-msg-tag.ok{color:#3f9a78;border-color:#3f9a78}.ca-msg-tag.no{color:#cf5a5a;border-color:#cf5a5a}.ca-msg-tag.mid{color:#c98a2b;border-color:#c98a2b}
+.ca-tab .ca-n{margin-left:6px;font-size:.72rem;background:var(--ca-gold);color:#fff;border-radius:999px;padding:1px 7px}

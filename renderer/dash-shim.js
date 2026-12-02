@@ -16,6 +16,12 @@
     },
   };
 
+  SOURCES.messages_brut = {
+    tableId: 'tbllBZyjXhfXfJvIh',
+    fieldIds: ['fldFNuhVy4DXopuSA', 'fldv8maGarres8TlO', 'fldga5a8uxNGNMvGy', 'fldGOp8YV81PM0P3l', 'fldJnYTpodhleVUza', 'fld4AZ8sUG3mRw2QW', 'fldA6VJHWofCfZHf9', 'fldBz9GSCgKCaseWc', 'fld7a1RDhG23UIBNz', 'fldgOGE7e0cNaHQ8U', 'fldLuwOypnMz6rKrZ', 'fldVRDqXxssbndgPv', 'fldJHMAeaV1KX24o5'],
+    opts: { recentDays: 90, dateField: 'fldga5a8uxNGNMvGy' },
+  };
+
   const DEFAULTS = {
     annee: '', mois: '', plateforme: '', gestion: '', logement: '', mesure: 'revenus',
     arr_logement: '', arr_du: '', arr_au: '', men_logement: '', men_mois: '',
@@ -23,7 +29,7 @@
     mj_logement: '', mj_cleaner: '', cmp_plateforme: '', cmp_logement: '', cmp_annee: '', cmp_mois: '',
     obj_plateforme: '', obj_logement: '', obj_annee: '', obj_mois: '', obj_cible: '',
     tr_logement: '', tr_isoles: '', perf_plateforme: '', perf_logement: '', perf_annee: '', perf_mois: '',
-    cls_annee: '', cls_mois: '', cls_plateforme: '', ai_logement: '', ai_proprietaire: '', ai_annee: '', ai_mois: '', pr_proprietaire: '', pr_plateforme: '', pr_annee: '', pr_mois: '', tab_tick: '',
+    cls_annee: '', cls_mois: '', cls_plateforme: '', ai_logement: '', ai_proprietaire: '', ai_annee: '', ai_mois: '', msg_statut: '', msg_source: '', pr_proprietaire: '', pr_plateforme: '', pr_annee: '', pr_mois: '', tab_tick: '',
   };
 
   const loaders = {}, calcs = {}, draws = {}, listeners = [], raw = {}, cache = {};
@@ -81,7 +87,7 @@
   async function loadOne(name) {
     const src = SOURCES[name], ld = loaders[name];
     if (!src || !ld) return;
-    const res = await window.auron.fetchTable(src.tableId, src.fieldIds);
+    const res = await window.auron.fetchTable(src.tableId, src.fieldIds, src.opts);
     if (!res.ok) throw new Error(res.error);
     const out = ld.fn({ answer: { records: res.records } });
     raw[name] = { status: 'ok', data: out.data };
@@ -110,6 +116,7 @@
     resetParams: () => { params = { ...DEFAULTS }; ver++; schedule(); },
     data,
     loadAll,
+    reload: async (name) => { await loadOne(name); ver++; schedule(); },
     render: () => { ver++; schedule(); },
   };
 })();

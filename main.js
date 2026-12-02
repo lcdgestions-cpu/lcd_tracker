@@ -8,6 +8,8 @@ let win = null;
 
 const tokenFile = (name = 'airtable-token.bin') => path.join(app.getPath('userData'), name);
 const AI_FILE = 'anthropic-key.bin';
+const WRITE_FILE = 'airtable-write-token.bin';
+const MSG_TABLE = 'tbllBZyjXhfXfJvIh';
 
 function readToken(name) {
   try {
@@ -53,7 +55,7 @@ function norm(fieldId, v) {
   return v;
 }
 
-async function fetchTable(tableId, fieldIds) {
+async function fetchTable(tableId, fieldIds, opts) {
   const token = readToken();
   if (!token) throw new Error('NO_TOKEN');
   const out = [];
@@ -63,6 +65,10 @@ async function fetchTable(tableId, fieldIds) {
     u.searchParams.set('returnFieldsByFieldId', 'true');
     u.searchParams.set('pageSize', '100');
     fieldIds.forEach((f) => u.searchParams.append('fields[]', f));
+    if (opts && opts.recentDays && /^fld[A-Za-z0-9]{14}$/.test(opts.dateField || '')) {
+      const n = Math.min(365, Math.max(1, Number(opts.recentDays) | 0));
+      u.searchParams.set('filterByFormula', `IS_AFTER({${opts.dateField}}, DATEADD(TODAY(), -${n}, 'day'))`);
+    }
     if (offset) u.searchParams.set('offset', offset);
     const j = await api(u.toString(), token);
     for (const r of j.records) {
@@ -92,12 +98,12 @@ ipcMain.handle('auron:saveToken', async (_e, token) => {
 
 ipcMain.handle('auron:clearToken', () => { clearToken(); return { ok: true }; });
 
-ipcMain.handle('auron:fetchTable', async (_e, tableId, fieldIds) => {
+ipcMain.handle('auron:fetchTable', async (_e, tableId, fieldIds, opts) => {
   if (!/^tbl[A-Za-z0-9]{14}$/.test(tableId) || !Array.isArray(fieldIds) || !fieldIds.every((f) => /^fld[A-Za-z0-9]{14}$/.test(f))) {
     throw new Error('Requête invalide');
   }
   try {
-    return { ok: true, records: await fetchTable(tableId, fieldIds) };
+    return { ok: true, records: await fetchTable(tableId, fieldIds, opts) };
   } catch (e) {
     return { ok: false, error: e.message };
   }
@@ -135,6 +141,40 @@ ipcMain.handle('auron:ai', async (_e, payload) => {
   } catch (e) {
     return { ok: false, error: 'Connexion impossible : ' + e.message };
   }
+});
+
+ipcMain.handle('auron:writeStatus', () => ({ hasWrite: !!readToken(WRITE_FILE) }));
+ipcMain.handle('auron:saveWriteToken', async (_e, token) => {
+  const t = String(token || '').trim();
+  if (!/^pat[A-Za-z0-9]+\.[A-Za-z0-9]+$/.test(t)) return { ok: false, error: 'Ce jeton n’a pas le bon format (il commence par « pat »).' };
+  try {
+    const me = await api('https://api.airtable.com/v0/meta/whoami', t);
+    if (!(me.scopes || []).includes('data.records:write')) return { ok: false, error: 'Ce jeton n’a pas la portée data.records:write.' };
+    writeToken(t, WRITE_FILE);
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('auron:clearWriteToken', () => { clearToken(WRITE_FILE); return { ok: true }; });
+
+// Valider (Oui) ou refuser (Non) une réponse IA : seuls les champs « Validé ? » et « Réponse IA » de la table Messages sont modifiés.
+ipcMain.handle('auron:updateMessage', async (_e, p) => {
+  const { id, reply, decision } = p || {};
+  if (!/^rec[A-Za-z0-9]{14}$/.test(id || '') || !['Oui', 'Non'].includes(decision) || typeof reply !== 'string' || reply.length > 10000) return { ok: false, error: 'Requête invalide' };
+  if (decision === 'Oui' && !reply.trim()) return { ok: false, error: 'La réponse est vide.' };
+  const token = readToken(WRITE_FILE) || readToken();
+  if (!token) return { ok: false, error: 'NEED_WRITE' };
+  const fields = { fldLuwOypnMz6rKrZ: decision };
+  if (decision === 'Oui') fields.fld4AZ8sUG3mRw2QW = reply;
+  try {
+    const res = await fetch(`https://api.airtable.com/v0/${BASE}/${MSG_TABLE}/${id}`, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields, typecast: true }),
+    });
+    if (res.status === 401 || res.status === 403) return { ok: false, error: 'NEED_WRITE' };
+    if (!res.ok) { const j = await res.json().catch(() => ({})); return { ok: false, error: (j.error && j.error.message) || 'Erreur Airtable ' + res.status }; }
+    return { ok: true };
+  } catch (e) { return { ok: false, error: 'Connexion impossible : ' + e.message }; }
 });
 
 const REPO = 'lcdgestions-cpu/lcd_tracker';
