@@ -16,7 +16,7 @@ w.console.error=(...a)=>errors.push(a.map(String).join(' '));
 w.auron={status:async()=>({hasToken:true}),saveToken:async()=>({ok:true}),clearToken:async()=>({}),fetchTable:async(t)=>({ok:true,records:data[t]||[]}),checkUpdate:async()=>({available:true,version:'9.9.9',current:'1.1.0'}),openRelease(){},aiStatus:async()=>({hasKey:true}),saveAiKey:async()=>({ok:true}),clearAiKey:async()=>({}),ai:async(p)=>{w.__aiPayload=p;return{ok:true,text:'Bonjour, merci pour votre message.'}},updateMessage:async(p)=>{w.__upd=p;return{ok:true}},onRefresh(){},onSettings(){}};
 w.matchMedia=()=>({matches:false});
 const load=f=>w.eval(fs.readFileSync(path.join(R,f),'utf8'));
-load('vendor/d3.min.js');['dash-shim.js','app1.js','app2.js','app3.js','app4.js','ai.js','app5.js','polish.js','boot.js'].forEach(load);
+load('vendor/d3.min.js');['dash-shim.js','app1.js','app2.js','app3.js','app4.js','app5.js','polish.js','boot.js'].forEach(load);
 setTimeout(()=>{
   const g=n=>w.document.querySelector(n)?.textContent;
   console.log('lead:',g('#resume'));
@@ -28,8 +28,6 @@ setTimeout(()=>{
   console.log('msgs cards:',w.document.querySelectorAll('[data-draw=c_messages] .ca-msg').length,'badge:',g('#tab_messages'));
   w.confirm=()=>true;w.document.querySelector('[data-draw=c_messages] .ca-go').click();
   setTimeout(()=>console.log('upd:',JSON.stringify(w.__upd)),50);
-  w.document.getElementById('ai_in').value='Bonjour, a quelle heure puis-je arriver ?';
-  w.document.getElementById('ai_go').click();
-  setTimeout(()=>{console.log('ia out:',w.document.getElementById('ai_out').value);console.log('ctx:\n'+w.document.getElementById('ai_ctx_view').textContent);console.log('errors:',errors.length?errors:'aucune');
+  setTimeout(()=>{console.log('errors:',errors.length?errors:'aucune');
   process.exit(errors.length?1:0);},300);
 },1500);
