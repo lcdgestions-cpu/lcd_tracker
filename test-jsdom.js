@@ -25,6 +25,7 @@ setTimeout(()=>{
   console.log('perf rows:',w.document.querySelectorAll('[data-draw=t_perf] tr').length,'occ:',w.document.querySelectorAll('[data-draw=c_occupation] .ca-r').length);
   console.log('svg:',!!w.document.querySelector('[data-draw=c_mensuel] svg'),'nb_conc:',g('#nb_conc'),'nb_perso:',g('#nb_perso'));
   console.log('classement ca:',w.document.querySelectorAll('[data-draw=c_cls_ca] .ca-r').length,'top:',w.document.querySelectorAll('[data-draw=c_cls_top] .ca-card').length);
+  console.log('union (attendu 8):',w.caH.union([[0,5*864e5],[3*864e5,8*864e5]],[[0,10*864e5]]));
   console.log('msgs cards:',w.document.querySelectorAll('[data-draw=c_messages] .ca-msg').length,'badge:',g('#tab_messages'));
   w.confirm=()=>true;w.document.querySelector('[data-draw=c_messages] .ca-go').click();
   setTimeout(()=>console.log('upd:',JSON.stringify(w.__upd)),50);
