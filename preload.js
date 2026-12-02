@@ -1,0 +1,10 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('auron', {
+  status: () => ipcRenderer.invoke('auron:status'),
+  saveToken: (t) => ipcRenderer.invoke('auron:saveToken', t),
+  clearToken: () => ipcRenderer.invoke('auron:clearToken'),
+  fetchTable: (tableId, fieldIds) => ipcRenderer.invoke('auron:fetchTable', tableId, fieldIds),
+  onRefresh: (cb) => ipcRenderer.on('auron:refresh', () => cb()),
+  onSettings: (cb) => ipcRenderer.on('auron:settings', () => cb()),
+});

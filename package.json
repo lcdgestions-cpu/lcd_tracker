@@ -1,0 +1,56 @@
+{
+  "name": "conciergerie-auronais",
+  "productName": "Conciergerie des Auronais",
+  "version": "1.0.0",
+  "description": "Tableau de bord de la Conciergerie des Auronais (données Airtable en direct)",
+  "author": "Alexandre VELASCO",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "build": {
+    "appId": "fr.auronais.conciergerie",
+    "productName": "Conciergerie des Auronais",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*"
+    ],
+    "directories": {
+      "buildResources": "build"
+    },
+    "artifactName": "Conciergerie-des-Auronais-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.business",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "d3": "^7.9.2",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "jsdom": "^31.0.1"
+  }
+}

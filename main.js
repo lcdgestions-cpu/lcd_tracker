@@ -1,0 +1,156 @@
+const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+const BASE = 'appbZwHABq0FBRm9A';
+const LINK_FIELD = 'fldnkX5pG1qaryHu0'; // lien logement dans Commissions
+let win = null;
+
+const tokenFile = () => path.join(app.getPath('userData'), 'airtable-token.bin');
+
+function readToken() {
+  try {
+    const raw = fs.readFileSync(tokenFile(), 'utf8');
+    if (raw.startsWith('enc:')) return safeStorage.decryptString(Buffer.from(raw.slice(4), 'base64'));
+    if (raw.startsWith('plain:')) return raw.slice(6);
+  } catch (e) {}
+  return null;
+}
+
+function writeToken(t) {
+  const data = safeStorage.isEncryptionAvailable()
+    ? 'enc:' + safeStorage.encryptString(t).toString('base64')
+    : 'plain:' + t;
+  fs.writeFileSync(tokenFile(), data, { mode: 0o600 });
+}
+
+function clearToken() {
+  try { fs.unlinkSync(tokenFile()); } catch (e) {}
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function api(url, token) {
+  for (let i = 0; i < 4; i++) {
+    const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+    if (res.status === 429) { await sleep(1500 * (i + 1)); continue; }
+    if (res.status === 401) throw new Error('Jeton refusé par Airtable (401). Vérifie le jeton.');
+    if (res.status === 403) throw new Error('Accès refusé (403). Le jeton n’a pas accès à cette base ou à la lecture des enregistrements.');
+    if (res.status === 404) throw new Error('Table ou base introuvable (404).');
+    if (!res.ok) throw new Error('Erreur Airtable ' + res.status);
+    return res.json();
+  }
+  throw new Error('Airtable est saturé (trop de requêtes). Réessaie dans une minute.');
+}
+
+// Normalise une valeur REST pour qu'elle ressemble à ce qu'attend le tableau de bord.
+function norm(fieldId, v) {
+  if (Array.isArray(v)) {
+    if (fieldId === LINK_FIELD) return v.map((x) => (typeof x === 'string' ? { id: x } : x));
+    return v.length ? v[0] : null; // lookup / rollup : première valeur
+  }
+  return v;
+}
+
+async function fetchTable(tableId, fieldIds) {
+  const token = readToken();
+  if (!token) throw new Error('NO_TOKEN');
+  const out = [];
+  let offset;
+  do {
+    const u = new URL(`https://api.airtable.com/v0/${BASE}/${tableId}`);
+    u.searchParams.set('returnFieldsByFieldId', 'true');
+    u.searchParams.set('pageSize', '100');
+    fieldIds.forEach((f) => u.searchParams.append('fields[]', f));
+    if (offset) u.searchParams.set('offset', offset);
+    const j = await api(u.toString(), token);
+    for (const r of j.records) {
+      const c = {};
+      for (const [k, v] of Object.entries(r.fields || {})) c[k] = norm(k, v);
+      out.push({ id: r.id, cellValuesByFieldId: c });
+    }
+    offset = j.offset;
+    if (offset) await sleep(220); // < 5 requêtes / seconde
+  } while (offset);
+  return out;
+}
+
+ipcMain.handle('auron:status', () => ({ hasToken: !!readToken(), encrypted: safeStorage.isEncryptionAvailable() }));
+
+ipcMain.handle('auron:saveToken', async (_e, token) => {
+  const t = String(token || '').trim();
+  if (!/^pat[A-Za-z0-9]+\.[A-Za-z0-9]+$/.test(t)) return { ok: false, error: 'Ce jeton n’a pas le bon format (il commence par « pat »).' };
+  try {
+    await api(`https://api.airtable.com/v0/${BASE}/tbl0a0ZXTB1Ig6EQs?maxRecords=1&returnFieldsByFieldId=true`, t);
+    writeToken(t);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('auron:clearToken', () => { clearToken(); return { ok: true }; });
+
+ipcMain.handle('auron:fetchTable', async (_e, tableId, fieldIds) => {
+  if (!/^tbl[A-Za-z0-9]{14}$/.test(tableId) || !Array.isArray(fieldIds) || !fieldIds.every((f) => /^fld[A-Za-z0-9]{14}$/.test(f))) {
+    throw new Error('Requête invalide');
+  }
+  try {
+    return { ok: true, records: await fetchTable(tableId, fieldIds) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1320,
+    height: 900,
+    minWidth: 900,
+    minHeight: 600,
+    title: 'Conciergerie des Auronais',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    backgroundColor: '#F8F6F2',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  win.setMenuBarVisibility(false);
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/airtable\.com\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) e.preventDefault(); });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+}
+
+function buildMenu() {
+  const isMac = process.platform === 'darwin';
+  const send = (ch) => win && win.webContents.send(ch);
+  const tpl = [
+    ...(isMac ? [{ role: 'appMenu' }] : []),
+    {
+      label: 'Tableau de bord',
+      submenu: [
+        { label: 'Actualiser les données', accelerator: 'CmdOrCtrl+R', click: () => send('auron:refresh') },
+        { label: 'Jeton Airtable…', click: () => send('auron:settings') },
+        { type: 'separator' },
+        isMac ? { role: 'close' } : { role: 'quit' },
+      ],
+    },
+    { role: 'editMenu' },
+    { label: 'Affichage', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { role: 'togglefullscreen' }] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+
+app.whenReady().then(() => {
+  buildMenu();
+  createWindow();
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
