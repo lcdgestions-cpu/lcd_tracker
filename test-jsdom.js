@@ -15,7 +15,7 @@ w.console.error=(...a)=>errors.push(a.map(String).join(' '));
 w.auron={status:async()=>({hasToken:true}),saveToken:async()=>({ok:true}),clearToken:async()=>({}),fetchTable:async(t)=>({ok:true,records:data[t]||[]}),onRefresh(){},onSettings(){}};
 w.matchMedia=()=>({matches:false});
 const load=f=>w.eval(fs.readFileSync(path.join(R,f),'utf8'));
-load('vendor/d3.min.js');['dash-shim.js','app1.js','app2.js','app3.js','boot.js'].forEach(load);
+load('vendor/d3.min.js');['dash-shim.js','app1.js','app2.js','app3.js','polish.js','boot.js'].forEach(load);
 setTimeout(()=>{
   const g=n=>w.document.querySelector(n)?.textContent;
   console.log('lead:',g('#resume'));
