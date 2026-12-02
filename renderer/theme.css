@@ -56,3 +56,7 @@ h3.ca-h2{font-size:.95rem!important}
 .ca-update{background:color-mix(in srgb,var(--ca-gold) 12%,var(--color-panel));color:var(--color-fg);border-color:var(--ca-gold)}
 .ca-update .ca-btn{margin-left:10px}
 .ca-banner{background:color-mix(in srgb,#cf5a5a 10%,var(--color-panel));color:var(--color-fg);border:1px solid #cf5a5a}
+.ca-ta{width:100%;box-sizing:border-box;margin-top:4px;font:inherit;line-height:1.5;resize:vertical}
+.ca-rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--color-border-line);font-size:.72rem;margin-right:8px;color:var(--color-fg-muted);flex:none}
+.ca-rank.top{background:var(--ca-gold);border-color:var(--ca-gold);color:#fff;font-weight:600}
+.ca-low{color:#cf5a5a}

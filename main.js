@@ -6,26 +6,27 @@ const BASE = 'appbZwHABq0FBRm9A';
 const LINK_FIELD = 'fldnkX5pG1qaryHu0'; // lien logement dans Commissions
 let win = null;
 
-const tokenFile = () => path.join(app.getPath('userData'), 'airtable-token.bin');
+const tokenFile = (name = 'airtable-token.bin') => path.join(app.getPath('userData'), name);
+const AI_FILE = 'anthropic-key.bin';
 
-function readToken() {
+function readToken(name) {
   try {
-    const raw = fs.readFileSync(tokenFile(), 'utf8');
+    const raw = fs.readFileSync(tokenFile(name), 'utf8');
     if (raw.startsWith('enc:')) return safeStorage.decryptString(Buffer.from(raw.slice(4), 'base64'));
     if (raw.startsWith('plain:')) return raw.slice(6);
   } catch (e) {}
   return null;
 }
 
-function writeToken(t) {
+function writeToken(t, name) {
   const data = safeStorage.isEncryptionAvailable()
     ? 'enc:' + safeStorage.encryptString(t).toString('base64')
     : 'plain:' + t;
-  fs.writeFileSync(tokenFile(), data, { mode: 0o600 });
+  fs.writeFileSync(tokenFile(name), data, { mode: 0o600 });
 }
 
-function clearToken() {
-  try { fs.unlinkSync(tokenFile()); } catch (e) {}
+function clearToken(name) {
+  try { fs.unlinkSync(tokenFile(name)); } catch (e) {}
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -99,6 +100,40 @@ ipcMain.handle('auron:fetchTable', async (_e, tableId, fieldIds) => {
     return { ok: true, records: await fetchTable(tableId, fieldIds) };
   } catch (e) {
     return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('auron:aiStatus', () => ({ hasKey: !!readToken(AI_FILE) }));
+ipcMain.handle('auron:saveAiKey', (_e, key) => {
+  const k = String(key || '').trim();
+  if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k)) return { ok: false, error: 'Cette clé n’a pas le bon format (elle commence par « sk-ant- »).' };
+  writeToken(k, AI_FILE);
+  return { ok: true };
+});
+ipcMain.handle('auron:clearAiKey', () => { clearToken(AI_FILE); return { ok: true }; });
+
+ipcMain.handle('auron:ai', async (_e, payload) => {
+  const key = readToken(AI_FILE);
+  if (!key) return { ok: false, error: 'NO_KEY' };
+  const { system, messages } = payload || {};
+  if (typeof system !== 'string' || system.length > 30000 || !Array.isArray(messages) || messages.length < 1 || messages.length > 20 ||
+      !messages.every((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length < 30000)) {
+    return { ok: false, error: 'Requête invalide' };
+  }
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 1500, system, messages }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401) return { ok: false, error: 'Clé API refusée par Anthropic. Vérifie la clé.' };
+    if (res.status === 429) return { ok: false, error: 'Trop de demandes ou crédit insuffisant. Réessaie dans un instant.' };
+    if (!res.ok) return { ok: false, error: (j.error && j.error.message) || 'Erreur Anthropic ' + res.status };
+    const text = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+    return { ok: true, text };
+  } catch (e) {
+    return { ok: false, error: 'Connexion impossible : ' + e.message };
   }
 });
 

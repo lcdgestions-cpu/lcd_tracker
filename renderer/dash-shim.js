@@ -23,7 +23,7 @@
     mj_logement: '', mj_cleaner: '', cmp_plateforme: '', cmp_logement: '', cmp_annee: '', cmp_mois: '',
     obj_plateforme: '', obj_logement: '', obj_annee: '', obj_mois: '', obj_cible: '',
     tr_logement: '', tr_isoles: '', perf_plateforme: '', perf_logement: '', perf_annee: '', perf_mois: '',
-    pr_proprietaire: '', pr_plateforme: '', pr_annee: '', pr_mois: '', tab_tick: '',
+    cls_annee: '', cls_mois: '', cls_plateforme: '', ai_logement: '', ai_proprietaire: '', ai_annee: '', ai_mois: '', pr_proprietaire: '', pr_plateforme: '', pr_annee: '', pr_mois: '', tab_tick: '',
   };
 
   const loaders = {}, calcs = {}, draws = {}, listeners = [], raw = {}, cache = {};
