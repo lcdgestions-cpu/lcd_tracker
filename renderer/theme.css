@@ -53,3 +53,6 @@ h3.ca-h2{font-size:.95rem!important}
 .ca-fold p{margin:0}
 #definitions>summary{color:var(--color-fg-muted);font-size:.85rem}
 #ca-overlay .ca-card,.ca-dark #ca-overlay .ca-card{background:#fff;color:#1A1D23}
+.ca-update{background:color-mix(in srgb,var(--ca-gold) 12%,var(--color-panel));color:var(--color-fg);border-color:var(--ca-gold)}
+.ca-update .ca-btn{margin-left:10px}
+.ca-banner{background:color-mix(in srgb,#cf5a5a 10%,var(--color-panel));color:var(--color-fg);border:1px solid #cf5a5a}

@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('auron', {
   saveToken: (t) => ipcRenderer.invoke('auron:saveToken', t),
   clearToken: () => ipcRenderer.invoke('auron:clearToken'),
   fetchTable: (tableId, fieldIds) => ipcRenderer.invoke('auron:fetchTable', tableId, fieldIds),
+  checkUpdate: () => ipcRenderer.invoke('auron:checkUpdate'),
+  openRelease: () => ipcRenderer.invoke('auron:openRelease'),
   onRefresh: (cb) => ipcRenderer.on('auron:refresh', () => cb()),
   onSettings: (cb) => ipcRenderer.on('auron:settings', () => cb()),
 });

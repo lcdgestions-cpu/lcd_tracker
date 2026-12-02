@@ -12,7 +12,7 @@ const errors=[];
 const dom=new JSDOM(html.replace(/<script src=[^>]*><\/script>/g,''),{runScripts:'outside-only',pretendToBeVisual:true,url:'file:///x/index.html'});
 const w=dom.window;w.addEventListener('error',e=>errors.push(e.message));
 w.console.error=(...a)=>errors.push(a.map(String).join(' '));
-w.auron={status:async()=>({hasToken:true}),saveToken:async()=>({ok:true}),clearToken:async()=>({}),fetchTable:async(t)=>({ok:true,records:data[t]||[]}),onRefresh(){},onSettings(){}};
+w.auron={status:async()=>({hasToken:true}),saveToken:async()=>({ok:true}),clearToken:async()=>({}),fetchTable:async(t)=>({ok:true,records:data[t]||[]}),checkUpdate:async()=>({available:true,version:'9.9.9',current:'1.1.0'}),openRelease(){},onRefresh(){},onSettings(){}};
 w.matchMedia=()=>({matches:false});
 const load=f=>w.eval(fs.readFileSync(path.join(R,f),'utf8'));
 load('vendor/d3.min.js');['dash-shim.js','app1.js','app2.js','app3.js','polish.js','boot.js'].forEach(load);

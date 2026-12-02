@@ -102,6 +102,22 @@ ipcMain.handle('auron:fetchTable', async (_e, tableId, fieldIds) => {
   }
 });
 
+const REPO = 'lcdgestions-cpu/lcd_tracker';
+const semver = (v) => String(v).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+const isNewer = (a, b) => { const x = semver(a), y = semver(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+
+ipcMain.handle('auron:checkUpdate', async () => {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'conciergerie-auronais' } });
+    if (!res.ok) return { available: false };
+    const j = await res.json();
+    const v = String(j.tag_name || '').replace(/^v/, '');
+    return { available: !!v && isNewer(v, app.getVersion()), version: v, current: app.getVersion() };
+  } catch (e) { return { available: false }; }
+});
+
+ipcMain.handle('auron:openRelease', () => { shell.openExternal(`https://github.com/${REPO}/releases/latest`); });
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1320,

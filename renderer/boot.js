@@ -34,7 +34,14 @@ $('f_settings').addEventListener('click',()=>openSetup(hasToken));
 window.auron.onRefresh(()=>{hasToken?refresh():openSetup(false)});
 window.auron.onSettings(()=>openSetup(hasToken));
 window.addEventListener('focus',()=>{if(hasToken&&Date.now()-lastLoad>10*60*1000)refresh()});
+$('ca-maj-go').addEventListener('click',()=>window.auron.openRelease());
+async function checkUpdate(){
+  try{const u=await window.auron.checkUpdate();
+    if(u&&u.available){$('ca-maj-txt').textContent='Nouvelle version disponible : '+u.version+' (vous avez la '+u.current+').';$('ca-maj').hidden=false}
+  }catch(e){}
+}
 (async()=>{
+  checkUpdate();
   const s=await window.auron.status();hasToken=s.hasToken;
   dash.render();
   if(hasToken)refresh();else{maj.textContent='Connexion à Airtable requise';openSetup(false)}
