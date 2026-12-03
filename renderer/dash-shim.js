@@ -12,7 +12,7 @@
     },
     logements_data: {
       tableId: 'tbl0a0ZXTB1Ig6EQs',
-      fieldIds: ['fldbYLEuXR4deeTkf', 'fldhQ6ghvYgfFOhPs', 'fldqJo9GUfI9cOqFs', 'fldKa8auCLlt1FheY', 'fldhwWL4hst72ilYi'],
+      fieldIds: ['fldbYLEuXR4deeTkf', 'fldhQ6ghvYgfFOhPs', 'fldqJo9GUfI9cOqFs', 'fldKa8auCLlt1FheY', 'fldhwWL4hst72ilYi', 'fldW4FF6rNaET99JB'],
     },
   };
 
