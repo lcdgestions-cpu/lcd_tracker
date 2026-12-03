@@ -7,7 +7,7 @@ const add=(n)=>{const d=new Date(today+'T00:00:00Z');d.setUTCDate(d.getUTCDate()
 const resa=(i,lg,a,b,bk,net)=>({id:'rec'+i,cellValuesByFieldId:{fldrlTwkFpK4Rsh56:lg,fldCTMuxFzr9SiukV:add(a),fldDm0rIlrW9NL11Y:add(b),fldnFvpv5TWnY4KCr:'Test'+i,fld5g1GWWnqTCar6x:null,fldrbaAkLtFFFaNQd:bk?'OUI':null,fld1FM1UGTew5zfWo:net,fld5XucpzGnIbK0ZS:4,fldqLj0vV7CChylox:net*.2,fldPp0rRRcRRClRA3:'Marie'}});
 const data={tblnoQj9GsruS2iN3:[resa(1,'Chalet UMAMI',0,4,false,1200),resa(2,'Chalet UMAMI',-10,-6,false,900),resa(3,'T2 Himalaya',1,3,true,null),resa(4,'T2 Himalaya',4,9,false,700),resa(5,'Chalet UMAMI',4,7,false,800),resa(6,'Studio Casini',2,5,false,500)],
  tblxPEfmQjF8cmEri:[{id:'recC1',cellValuesByFieldId:{fldnqTX3J7KHTIDnp:add(-20),fldUrZM65Fgpa6gNw:1000,fldtLpOpU91U48kJm:200,fldYyntOFWO9zZDi9:'Booking.com',fldnkX5pG1qaryHu0:[{id:'recL2'}]}}],
- tbllBZyjXhfXfJvIh:[{id:'recM1',cellValuesByFieldId:{fldGOp8YV81PM0P3l:'Charlotte',fldv8maGarres8TlO:'Studio',fldga5a8uxNGNMvGy:new Date().toISOString(),fldJnYTpodhleVUza:'Bonjour, où sont les clés ?',fld4AZ8sUG3mRw2QW:'Bonjour Charlotte, les clés sont dans la boîte.',fldVRDqXxssbndgPv:'Airbnb',fldLuwOypnMz6rKrZ:null}},{id:'recM2',cellValuesByFieldId:{fldGOp8YV81PM0P3l:'Paul',fldga5a8uxNGNMvGy:new Date().toISOString(),fldJnYTpodhleVUza:'Merci',fld7a1RDhG23UIBNz:true,fldLuwOypnMz6rKrZ:'Oui',fld4AZ8sUG3mRw2QW:'ok'}}],
+ tbllBZyjXhfXfJvIh:[{id:'recM1',cellValuesByFieldId:{fldGOp8YV81PM0P3l:'Charlotte',fldv8maGarres8TlO:'Studio',fldga5a8uxNGNMvGy:new Date().toISOString(),fldJnYTpodhleVUza:'Bonjour, où sont les clés ?',fld4AZ8sUG3mRw2QW:'Bonjour Charlotte, les clés sont dans la boîte.',fldVRDqXxssbndgPv:'Airbnb',fldLuwOypnMz6rKrZ:null}},{id:'recM2',cellValuesByFieldId:{fldGOp8YV81PM0P3l:'Paul',fldga5a8uxNGNMvGy:new Date().toISOString(),fldJnYTpodhleVUza:'Merci',fld7a1RDhG23UIBNz:true,fld8J29FncDmHeEpN:new Date().toISOString(),fldLuwOypnMz6rKrZ:'Oui',fld4AZ8sUG3mRw2QW:'ok'}}],
  tbl0a0ZXTB1Ig6EQs:[{id:'recL1',cellValuesByFieldId:{fldbYLEuXR4deeTkf:'Chalet UMAMI',fldKa8auCLlt1FheY:80,fldhwWL4hst72ilYi:'DE OLIVEIRA'}},{id:'recL2',cellValuesByFieldId:{fldbYLEuXR4deeTkf:'T2 Himalaya',fldKa8auCLlt1FheY:40,fldhwWL4hst72ilYi:'VELASCO Alexandre'}},{id:'recL3',cellValuesByFieldId:{fldbYLEuXR4deeTkf:'Studio Casini',fldKa8auCLlt1FheY:30,fldhwWL4hst72ilYi:'CASINI E.',fldW4FF6rNaET99JB:[{name:'Ménage'}]}}]};
 const errors=[];
 const dom=new JSDOM(html.replace(/<script src=[^>]*><\/script>/g,''),{runScripts:'outside-only',pretendToBeVisual:true,url:'file:///x/index.html'});
@@ -27,6 +27,7 @@ setTimeout(()=>{
   console.log('classement ca:',w.document.querySelectorAll('[data-draw=c_cls_ca] .ca-r').length,'top:',w.document.querySelectorAll('[data-draw=c_cls_top] .ca-card').length);
   console.log('gestion:',JSON.stringify(w.dash.data('resa_enrichie').data.filter(r=>r.id).map(r=>[r.nom,r.gestion,r.commission])));
   console.log('union (attendu 8):',w.caH.union([[0,5*864e5],[3*864e5,8*864e5]],[[0,10*864e5]]));
+  console.log('summary:',w.document.getElementById('msg_sum').textContent);
   console.log('msgs cards:',w.document.querySelectorAll('[data-draw=c_messages] .ca-msg').length,'badge:',g('#tab_messages'));
   w.confirm=()=>true;w.document.querySelector('[data-draw=c_messages] .ca-go').click();
   setTimeout(()=>console.log('upd:',JSON.stringify(w.__upd)),50);

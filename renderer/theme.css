@@ -66,3 +66,9 @@ h3.ca-h2{font-size:.95rem!important}
 .ca-msg-tag{font-size:.72rem;padding:2px 9px;border-radius:999px;border:1px solid var(--color-border-line);color:var(--color-fg-muted)}
 .ca-msg-tag.ok{color:#3f9a78;border-color:#3f9a78}.ca-msg-tag.no{color:#cf5a5a;border-color:#cf5a5a}.ca-msg-tag.mid{color:#c98a2b;border-color:#c98a2b}
 .ca-tab .ca-n{margin-left:6px;font-size:.72rem;background:var(--ca-gold);color:#fff;border-radius:999px;padding:1px 7px}
+.ca-msg-sum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.ca-msg-sum .ca-rs{flex-basis:100%}
+.ca-sumb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--color-border-line);background:transparent;color:inherit;border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
+.ca-sumb b{font-size:1.25rem}.ca-sumb span{font-size:.75rem;color:var(--color-fg-muted)}
+.ca-sumb.on{border-color:var(--ca-gold);box-shadow:0 0 0 1px var(--ca-gold) inset}
+.ca-sumb.todo b{color:var(--ca-gold)}

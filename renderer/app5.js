@@ -6,11 +6,12 @@ const BASE_URL='https://airtable.com/appbZwHABq0FBRm9A/tbllBZyjXhfXfJvIh/';
 dash.loader('messages_brut',{description:'Messages voyageurs reçus et réponses IA préparées (table Messages).',fn:({answer})=>{
   if(!answer||!Array.isArray(answer.records))throw new Error('Réponse Airtable inattendue');
   const sel=v=>v&&typeof v==='object'?(v.name??null):(v??null);
-  return{data:answer.records.map(r=>{const c=r.cellValuesByFieldId||{};return{id:r.id,theme:c.fldFNuhVy4DXopuSA??null,appart:c.fldv8maGarres8TlO??null,date:c.fldga5a8uxNGNMvGy??null,prenom:c.fldGOp8YV81PM0P3l??null,msg:c.fldJnYTpodhleVUza??null,reponse:c.fld4AZ8sUG3mRw2QW??null,checkin:c.fldA6VJHWofCfZHf9??null,checkout:c.fldBz9GSCgKCaseWc??null,envoye:c.fld7a1RDhG23UIBNz===true,notes:c.fldgOGE7e0cNaHQ8U??null,valide:sel(c.fldLuwOypnMz6rKrZ),source:c.fldVRDqXxssbndgPv??null,objet:c.fldJHMAeaV1KX24o5??null}}),columns:['id'],truncated:false};
+  return{data:answer.records.map(r=>{const c=r.cellValuesByFieldId||{};return{id:r.id,theme:c.fldFNuhVy4DXopuSA??null,appart:c.fldv8maGarres8TlO??null,date:c.fldga5a8uxNGNMvGy??null,prenom:c.fldGOp8YV81PM0P3l??null,msg:c.fldJnYTpodhleVUza??null,reponse:c.fld4AZ8sUG3mRw2QW??null,checkin:c.fldA6VJHWofCfZHf9??null,checkout:c.fldBz9GSCgKCaseWc??null,envoye:c.fld7a1RDhG23UIBNz===true,traite:c.fld8J29FncDmHeEpN??null,notes:c.fldgOGE7e0cNaHQ8U??null,valide:sel(c.fldLuwOypnMz6rKrZ),source:c.fldVRDqXxssbndgPv??null,objet:c.fldJHMAeaV1KX24o5??null}}),columns:['id'],truncated:false};
 }});
 
 const statusOf=m=>{
-  if(m.envoye||m.valide==='Oui')return'sent';
+  if(m.envoye)return'sent';
+  if(m.valide==='Oui')return'sending';
   if(m.valide==='Non')return'refused';
   if(!(m.reponse||'').trim())return'none';
   return'pending';
@@ -54,15 +55,15 @@ dash.draw('c_messages',el=>{
   if(g.status==='error'){el.textContent="Ces données n'ont pas pu être chargées.";return}
   if(g.status!=='ok'){el.replaceChildren();return}
   if(!g.data.length){el.textContent='Aucun message dans cette catégorie.';return}
-  const TAG={pending:['À valider','mid'],sent:['Envoyé','ok'],refused:['Refusé','no'],none:['Sans réponse IA','']};
+  const TAG={pending:['À valider','mid'],sending:['Validé · envoi en cours','mid'],sent:['Envoyé','ok'],refused:['Refusé','no'],none:['Sans réponse IA','']};
   el.replaceChildren(...g.data.slice(0,60).map(m=>{
     const card=el2('div','ca-msg');
     const h=el2('div','ca-msg-h');
-    const left=el2('div','');left.append(el2('b','',[m.prenom||'Voyageur',m.appart].filter(Boolean).join(' · ')),el2('div','ca-rs',[m.source,fdt(m.date),m.checkin?'Séjour '+m.checkin:null,m.theme?'Thème : '+m.theme:null].filter(Boolean).join(' · ')));
+    const left=el2('div','');left.append(el2('b','',[m.prenom||'Voyageur',m.appart].filter(Boolean).join(' · ')),el2('div','ca-rs',[m.source,'Reçu '+fdt(m.date),m.statut==='sent'&&m.traite?'Envoyé le '+fdt(m.traite):null,m.statut==='refused'&&m.traite?'Refusé le '+fdt(m.traite):null,m.statut==='sending'&&m.traite?'Validé le '+fdt(m.traite)+((Date.now()-Date.parse(m.traite)>1800000)?' · pas encore envoyé, à vérifier dans Make':''):null,m.checkin?'Séjour '+m.checkin:null,m.theme?'Thème : '+m.theme:null].filter(Boolean).join(' · ')));
     const t=TAG[m.statut];const tag=el2('span','ca-msg-tag '+t[1],m.valide==='Presque'?'À revoir':t[0]);
     h.append(left,tag);card.append(h);
     card.append(el2('div','ca-msg-guest',(m.msg||'(message vide)').replace(/\r\n/g,'\n').replace(/\n {2,}/g,'\n').trim()));
-    if(m.statut==='pending'||m.statut==='sent'||m.statut==='refused'){
+    if(m.statut==='pending'||m.statut==='sending'||m.statut==='sent'||m.statut==='refused'){
       const ta=el2('textarea','dash-select ca-ta');ta.rows=Math.min(12,Math.max(4,Math.ceil((m.reponse||'').length/80)+1));
       ta.value=drafts.has(m.id)?drafts.get(m.id):(m.reponse||'');
       ta.readOnly=m.statut!=='pending';
@@ -80,6 +81,13 @@ dash.draw('c_messages',el=>{
     card.append(row);return card;
   }));
 });
+
+dash.draw('x_msg_sum',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'){el.replaceChildren();return}
+  const n={pending:0,sending:0,sent:0,refused:0,none:0};g.data.forEach(m=>{n[statusOf(m)]++});
+  const cur=dash.params().msg_statut||'pending';
+  const items=[['pending','À répondre',n.pending],['sending','Envoi en cours',n.sending],['sent','Envoyés',n.sent],['refused','Refusés',n.refused],['none','Sans réponse IA',n.none]];
+  el.replaceChildren(...items.map(([k,l,v])=>{const b=el2('button','ca-sumb'+(cur===k?' on':'')+(k==='pending'&&v?' todo':''),'');b.type='button';b.append(el2('b','',String(v)),el2('span','',l));b.onclick=()=>dash.setParams({msg_statut:k==='pending'?'':k});return b}));
+  const tot=el2('div','ca-rs','Messages des 90 derniers jours : '+g.data.length+(n.pending?' · il reste '+n.pending+' réponse'+(n.pending>1?'s':'')+' à valider.':' · tout est traité.'));el.append(tot)});
 
 dash.draw('x_msg_n',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'){el.textContent='—';return}
   const n=g.data.filter(m=>statusOf(m)==='pending').length;el.textContent=n+' à valider'});
