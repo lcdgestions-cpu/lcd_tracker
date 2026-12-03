@@ -96,7 +96,18 @@ dash.draw('x_msg_sum',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'
   const cur=dash.params().msg_statut||'pending';
   const nn0=g.data.filter(isNew).length;const items=[['new','Nouveaux',nn0],['pending','À répondre',n.pending],['sending','Envoi en cours',n.sending],['sent','Envoyés',n.sent],['refused','Refusés',n.refused],['none','Sans réponse IA',n.none]];
   el.replaceChildren(...items.map(([k,l,v])=>{const b=el2('button','ca-sumb'+(cur===k?' on':'')+(k==='pending'&&v?' todo':''),'');b.type='button';b.append(el2('b','',String(v)),el2('span','',l));b.onclick=()=>dash.setParams({msg_statut:k==='pending'?'':k});if(k==='new'&&nn0)b.classList.add('newc');return b}));
-  const nn=g.data.filter(isNew).length;const tot=el2('div','ca-rs',(nn?nn+' nouveau'+(nn>1?'x':'')+' depuis ta dernière visite · ':'')+'Messages des 90 derniers jours : '+g.data.length+(n.pending?' · il reste '+n.pending+' réponse'+(n.pending>1?'s':'')+' à valider.':' · tout est traité.'));el.append(tot)});
+  const nn=g.data.filter(isNew).length;const tot=el2('div','ca-rs',(nn?nn+' nouveau'+(nn>1?'x':'')+' depuis ta dernière visite · ':'')+'Messages des 90 derniers jours : '+g.data.length+(n.pending?' · il reste '+n.pending+' réponse'+(n.pending>1?'s':'')+' à valider.':' · tout est traité.'));el.append(tot);
+  const bad=g.data.filter(m=>statusOf(m)==='pending'&&!(m.msg||'').trim());
+  if(bad.length){const bb=el2('button','ca-btn','Refuser les '+bad.length+' message'+(bad.length>1?'s':'')+' sans message d\u2019origine');bb.type='button';
+    bb.onclick=async()=>{
+      if(!window.confirm('Passer '+bad.length+' réponse'+(bad.length>1?'s':'')+' à « Refusé » ? Rien ne sera envoyé aux voyageurs.'))return;
+      showErr('');showOk('');bb.disabled=true;let done=0,fail='';
+      for(const m of bad){bb.textContent='Refus en cours… '+done+'/'+bad.length;const r=await window.auron.updateMessage({id:m.id,reply:m.reponse||'',decision:'Non'});
+        if(!r.ok){fail=r.error;break}done++}
+      if(fail==='NEED_WRITE'){$('msg_keybox').hidden=false;showErr('Il faut un jeton Airtable avec le droit d\u2019écriture.')}else if(fail)showErr(fail);
+      if(done)showOk(done+' message'+(done>1?'s':'')+' refusé'+(done>1?'s':'')+', rien n\u2019a été envoyé.');
+      try{await dash.reload('messages_brut')}catch(e){showErr(e.message)}};
+    el.append(bb)}});
 
 dash.draw('x_msg_n',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'){el.textContent='—';return}
   const n=g.data.filter(m=>statusOf(m)==='pending').length;el.textContent=n+' à valider'});
