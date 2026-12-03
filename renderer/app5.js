@@ -9,6 +9,7 @@ dash.loader('messages_brut',{description:'Messages voyageurs reçus et réponses
   return{data:answer.records.map(r=>{const c=r.cellValuesByFieldId||{};return{id:r.id,theme:c.fldFNuhVy4DXopuSA??null,appart:c.fldv8maGarres8TlO??null,date:c.fldga5a8uxNGNMvGy??null,prenom:c.fldGOp8YV81PM0P3l??null,msg:c.fldJnYTpodhleVUza??null,reponse:c.fld4AZ8sUG3mRw2QW??null,checkin:c.fldA6VJHWofCfZHf9??null,checkout:c.fldBz9GSCgKCaseWc??null,envoye:c.fld7a1RDhG23UIBNz===true,traite:c.fld8J29FncDmHeEpN??null,notes:c.fldgOGE7e0cNaHQ8U??null,valide:sel(c.fldLuwOypnMz6rKrZ),source:c.fldVRDqXxssbndgPv??null,objet:c.fldJHMAeaV1KX24o5??null}}),columns:['id'],truncated:false};
 }});
 
+const nameOf=m=>{if(m.prenom&&String(m.prenom).trim())return String(m.prenom).trim();const mm=/^(.+?) nous a envoy/i.exec(m.objet||'');return mm?mm[1].trim():''};
 const statusOf=m=>{
   if(m.envoye)return'sent';
   if(m.valide==='Oui')return'sending';
@@ -40,7 +41,7 @@ async function decide(m,decision,btns){
   const reply=drafts.has(m.id)?drafts.get(m.id):(m.reponse||'');
   if(decision==='Oui'){
     if(!reply.trim()){showErr('La réponse est vide.');return}
-    if(!window.confirm('Envoyer cette réponse à '+(m.prenom||'le voyageur')+' ?'))return;
+    if(!window.confirm('Envoyer cette réponse à '+(nameOf(m)||'le voyageur')+' ?'))return;
   }
   btns.forEach(b=>{b.disabled=true});
   const r=await window.auron.updateMessage({id:m.id,reply,decision});
@@ -51,7 +52,7 @@ async function decide(m,decision,btns){
     return;
   }
   drafts.delete(m.id);
-  showOk(decision==='Oui'?'Validé : Make va envoyer la réponse à '+(m.prenom||'le voyageur')+'.':'Réponse refusée, rien ne sera envoyé.');
+  showOk(decision==='Oui'?'Validé : Make va envoyer la réponse à '+(nameOf(m)||'le voyageur')+'.':'Réponse refusée, rien ne sera envoyé.');
   try{await dash.reload('messages_brut')}catch(e){showErr('Envoi pris en compte, mais le rechargement a échoué : '+e.message)}
 }
 
@@ -65,10 +66,12 @@ dash.draw('c_messages',el=>{
   el.replaceChildren(...g.data.slice(0,60).map(m=>{
     const card=el2('div','ca-msg'+(isNew(m)?' ca-msg-new':''));
     const h=el2('div','ca-msg-h');
-    const left=el2('div','');left.append(el2('b','',[m.prenom||'Voyageur',m.appart].filter(Boolean).join(' · ')),el2('div','ca-rs',[m.source,'Reçu '+fdt(m.date),m.statut==='sent'&&m.traite?'Envoyé le '+fdt(m.traite):null,m.statut==='refused'&&m.traite?'Refusé le '+fdt(m.traite):null,m.statut==='sending'&&m.traite?'Validé le '+fdt(m.traite)+((Date.now()-Date.parse(m.traite)>1800000)?' · pas encore envoyé, à vérifier dans Make':''):null,m.checkin?'Séjour '+m.checkin:null,m.theme?'Thème : '+m.theme:null].filter(Boolean).join(' · ')));
+    const left=el2('div','');left.append(el2('b','',[nameOf(m)||'Voyageur inconnu',m.appart].filter(Boolean).join(' · ')),el2('div','ca-rs',[m.source,'Reçu '+fdt(m.date),m.statut==='sent'&&m.traite?'Envoyé le '+fdt(m.traite):null,m.statut==='refused'&&m.traite?'Refusé le '+fdt(m.traite):null,m.statut==='sending'&&m.traite?'Validé le '+fdt(m.traite)+((Date.now()-Date.parse(m.traite)>1800000)?' · pas encore envoyé, à vérifier dans Make':''):null,m.checkin?'Séjour '+m.checkin:null,m.theme?'Thème : '+m.theme:null].filter(Boolean).join(' · ')));
     const t=TAG[m.statut];const tag=el2('span','ca-msg-tag '+t[1],m.valide==='Presque'?'À revoir':t[0]);
     h.append(left);if(isNew(m))h.append(el2('span','ca-msg-tag new','Nouveau'));h.append(tag);card.append(h);
-    card.append(el2('div','ca-msg-guest',(m.msg||'(message vide)').replace(/\r\n/g,'\n').replace(/\n {2,}/g,'\n').trim()));
+    const gm=(m.msg||'').replace(/\r\n/g,'\n').replace(/\n {2,}/g,'\n').trim();
+    card.append(el2('div','ca-msg-lbl','Message du voyageur'+(nameOf(m)?' · '+nameOf(m):'')));
+    card.append(el2('div','ca-msg-guest'+(gm?'':' ca-msg-empty'),gm||("Aucun message d'origine enregistré (échec de l'automatisation Make/IA). La réponse ci-dessous n'est probablement pas fiable : à ne pas envoyer sans vérifier dans Airtable.")));
     if(m.statut==='pending'||m.statut==='sending'||m.statut==='sent'||m.statut==='refused'){
       const ta=el2('textarea','dash-select ca-ta');ta.rows=Math.min(12,Math.max(4,Math.ceil((m.reponse||'').length/80)+1));
       ta.value=drafts.has(m.id)?drafts.get(m.id):(m.reponse||'');
