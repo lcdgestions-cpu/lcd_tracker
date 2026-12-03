@@ -114,7 +114,8 @@ ipcMain.handle('auron:saveWriteToken', async (_e, token) => {
   if (!/^pat[A-Za-z0-9]+\.[A-Za-z0-9]+$/.test(t)) return { ok: false, error: 'Ce jeton n’a pas le bon format (il commence par « pat »).' };
   try {
     const me = await api('https://api.airtable.com/v0/meta/whoami', t);
-    if (!(me.scopes || []).includes('data.records:write')) return { ok: false, error: 'Ce jeton n’a pas la portée data.records:write.' };
+    // Airtable ne renvoie « scopes » que pour les jetons OAuth : on ne refuse que si la liste est fournie et sans écriture.
+    if (Array.isArray(me.scopes) && me.scopes.length && !me.scopes.includes('data.records:write')) return { ok: false, error: 'Ce jeton n’a pas la portée data.records:write.' };
     writeToken(t, WRITE_FILE);
     return { ok: true };
   } catch (e) { return { ok: false, error: e.message }; }
