@@ -72,3 +72,6 @@ h3.ca-h2{font-size:.95rem!important}
 .ca-sumb b{font-size:1.25rem}.ca-sumb span{font-size:.75rem;color:var(--color-fg-muted)}
 .ca-sumb.on{border-color:var(--ca-gold);box-shadow:0 0 0 1px var(--ca-gold) inset}
 .ca-sumb.todo b{color:var(--ca-gold)}
+.ca-msg-new{background:rgba(63,154,120,.12);border-color:rgba(63,154,120,.55)}
+.ca-msg-new .ca-msg-guest{background:rgba(63,154,120,.10)}
+.ca-msg-tag.new{color:#2f8a67;border-color:#3f9a78;background:rgba(63,154,120,.15);font-weight:600}

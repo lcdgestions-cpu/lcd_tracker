@@ -28,6 +28,7 @@ setTimeout(()=>{
   console.log('gestion:',JSON.stringify(w.dash.data('resa_enrichie').data.filter(r=>r.id).map(r=>[r.nom,r.gestion,r.commission])));
   console.log('union (attendu 8):',w.caH.union([[0,5*864e5],[3*864e5,8*864e5]],[[0,10*864e5]]));
   console.log('summary:',w.document.getElementById('msg_sum').textContent);
+  console.log('new cards:',w.document.querySelectorAll('.ca-msg-new').length);
   console.log('msgs cards:',w.document.querySelectorAll('[data-draw=c_messages] .ca-msg').length,'badge:',g('#tab_messages'));
   w.confirm=()=>true;w.document.querySelector('[data-draw=c_messages] .ca-go').click();
   setTimeout(()=>console.log('upd:',JSON.stringify(w.__upd)),50);

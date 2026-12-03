@@ -25,6 +25,12 @@ dash.calc('messages',{title:'Messages voyageurs',description:'Messages des 90 de
 }});
 
 const drafts=new Map();
+// « Nouveau » = reçu depuis la dernière fois où l'onglet Messages a été consulté (mémorisé sur cet ordinateur).
+let seenBase=(()=>{try{const v=localStorage.getItem('msg_last_seen');if(v&&!isNaN(Date.parse(v)))return Date.parse(v)}catch(e){}return Date.now()-864e5})();
+const saveSeen=()=>{seenBase=Date.now();try{localStorage.setItem('msg_last_seen',new Date(seenBase).toISOString())}catch(e){}};
+const isNew=m=>m.date&&Date.parse(m.date)>seenBase;
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.ca-tab');const cur=$('tab_messages');if(t&&cur&&t!==cur&&cur.getAttribute('aria-selected')==='true')saveSeen()},true);
+window.addEventListener('beforeunload',()=>{try{if($('tab_messages').getAttribute('aria-selected')==='true')saveSeen()}catch(e){}});
 const fdt=s=>s?new Date(s).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const showErr=t=>{$('msg_err').textContent=t||'';$('msg_err').hidden=!t};
 const showOk=t=>{$('msg_ok').textContent=t||'';$('msg_ok').hidden=!t};
@@ -57,11 +63,11 @@ dash.draw('c_messages',el=>{
   if(!g.data.length){el.textContent='Aucun message dans cette catégorie.';return}
   const TAG={pending:['À valider','mid'],sending:['Validé · envoi en cours','mid'],sent:['Envoyé','ok'],refused:['Refusé','no'],none:['Sans réponse IA','']};
   el.replaceChildren(...g.data.slice(0,60).map(m=>{
-    const card=el2('div','ca-msg');
+    const card=el2('div','ca-msg'+(isNew(m)?' ca-msg-new':''));
     const h=el2('div','ca-msg-h');
     const left=el2('div','');left.append(el2('b','',[m.prenom||'Voyageur',m.appart].filter(Boolean).join(' · ')),el2('div','ca-rs',[m.source,'Reçu '+fdt(m.date),m.statut==='sent'&&m.traite?'Envoyé le '+fdt(m.traite):null,m.statut==='refused'&&m.traite?'Refusé le '+fdt(m.traite):null,m.statut==='sending'&&m.traite?'Validé le '+fdt(m.traite)+((Date.now()-Date.parse(m.traite)>1800000)?' · pas encore envoyé, à vérifier dans Make':''):null,m.checkin?'Séjour '+m.checkin:null,m.theme?'Thème : '+m.theme:null].filter(Boolean).join(' · ')));
     const t=TAG[m.statut];const tag=el2('span','ca-msg-tag '+t[1],m.valide==='Presque'?'À revoir':t[0]);
-    h.append(left,tag);card.append(h);
+    h.append(left);if(isNew(m))h.append(el2('span','ca-msg-tag new','Nouveau'));h.append(tag);card.append(h);
     card.append(el2('div','ca-msg-guest',(m.msg||'(message vide)').replace(/\r\n/g,'\n').replace(/\n {2,}/g,'\n').trim()));
     if(m.statut==='pending'||m.statut==='sending'||m.statut==='sent'||m.statut==='refused'){
       const ta=el2('textarea','dash-select ca-ta');ta.rows=Math.min(12,Math.max(4,Math.ceil((m.reponse||'').length/80)+1));
@@ -87,7 +93,7 @@ dash.draw('x_msg_sum',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'
   const cur=dash.params().msg_statut||'pending';
   const items=[['pending','À répondre',n.pending],['sending','Envoi en cours',n.sending],['sent','Envoyés',n.sent],['refused','Refusés',n.refused],['none','Sans réponse IA',n.none]];
   el.replaceChildren(...items.map(([k,l,v])=>{const b=el2('button','ca-sumb'+(cur===k?' on':'')+(k==='pending'&&v?' todo':''),'');b.type='button';b.append(el2('b','',String(v)),el2('span','',l));b.onclick=()=>dash.setParams({msg_statut:k==='pending'?'':k});return b}));
-  const tot=el2('div','ca-rs','Messages des 90 derniers jours : '+g.data.length+(n.pending?' · il reste '+n.pending+' réponse'+(n.pending>1?'s':'')+' à valider.':' · tout est traité.'));el.append(tot)});
+  const nn=g.data.filter(isNew).length;const tot=el2('div','ca-rs',(nn?nn+' nouveau'+(nn>1?'x':'')+' depuis ta dernière visite · ':'')+'Messages des 90 derniers jours : '+g.data.length+(n.pending?' · il reste '+n.pending+' réponse'+(n.pending>1?'s':'')+' à valider.':' · tout est traité.'));el.append(tot)});
 
 dash.draw('x_msg_n',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'){el.textContent='—';return}
   const n=g.data.filter(m=>statusOf(m)==='pending').length;el.textContent=n+' à valider'});
