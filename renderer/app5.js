@@ -20,7 +20,7 @@ dash.calc('messages',{title:'Messages voyageurs',description:'Messages des 90 de
   const P=dash.params();
   return rows.map(m=>({...m,statut:statusOf(m)})).filter(m=>{
     const f=P.msg_statut||'pending';
-    return(f==='all'||m.statut===f)&&(!P.msg_source||(m.source||'').startsWith(P.msg_source));
+    return(f==='all'||(f==='new'?isNew(m):m.statut===f))&&(!P.msg_source||(m.source||'').startsWith(P.msg_source));
   }).sort((a,b)=>(a.date||'')<(b.date||'')?1:-1);
 }});
 
@@ -91,8 +91,8 @@ dash.draw('c_messages',el=>{
 dash.draw('x_msg_sum',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'){el.replaceChildren();return}
   const n={pending:0,sending:0,sent:0,refused:0,none:0};g.data.forEach(m=>{n[statusOf(m)]++});
   const cur=dash.params().msg_statut||'pending';
-  const items=[['pending','À répondre',n.pending],['sending','Envoi en cours',n.sending],['sent','Envoyés',n.sent],['refused','Refusés',n.refused],['none','Sans réponse IA',n.none]];
-  el.replaceChildren(...items.map(([k,l,v])=>{const b=el2('button','ca-sumb'+(cur===k?' on':'')+(k==='pending'&&v?' todo':''),'');b.type='button';b.append(el2('b','',String(v)),el2('span','',l));b.onclick=()=>dash.setParams({msg_statut:k==='pending'?'':k});return b}));
+  const nn0=g.data.filter(isNew).length;const items=[['new','Nouveaux',nn0],['pending','À répondre',n.pending],['sending','Envoi en cours',n.sending],['sent','Envoyés',n.sent],['refused','Refusés',n.refused],['none','Sans réponse IA',n.none]];
+  el.replaceChildren(...items.map(([k,l,v])=>{const b=el2('button','ca-sumb'+(cur===k?' on':'')+(k==='pending'&&v?' todo':''),'');b.type='button';b.append(el2('b','',String(v)),el2('span','',l));b.onclick=()=>dash.setParams({msg_statut:k==='pending'?'':k});if(k==='new'&&nn0)b.classList.add('newc');return b}));
   const nn=g.data.filter(isNew).length;const tot=el2('div','ca-rs',(nn?nn+' nouveau'+(nn>1?'x':'')+' depuis ta dernière visite · ':'')+'Messages des 90 derniers jours : '+g.data.length+(n.pending?' · il reste '+n.pending+' réponse'+(n.pending>1?'s':'')+' à valider.':' · tout est traité.'));el.append(tot)});
 
 dash.draw('x_msg_n',el=>{const g=dash.data('messages_brut');if(g.status!=='ok'){el.textContent='—';return}
