@@ -1,0 +1,17 @@
+/* Réglages téléphone (version web) */
+html{-webkit-text-size-adjust:100%}
+body{padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width:900px){
+  .ca-wrap{padding:12px 12px 28px;padding-top:max(12px,env(safe-area-inset-top))}
+  .ca-wrap>.ca-tabs{position:sticky;top:0;z-index:20;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px 0;margin:0 -12px 12px;padding-inline:12px;background:var(--color-panel,#fff);-webkit-overflow-scrolling:touch}
+  .ca-wrap .ca-tabs .ca-tab{flex:0 0 auto;white-space:nowrap;padding:9px 14px}
+  .ca-head{display:block!important}.ca-brand{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ca-tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;position:static!important}
+  .ca-head h1,.ca-brand h1{font-size:1rem;margin:0}.ca-logo{width:48px;height:48px;flex:0 0 auto}
+  .ca-kpis{grid-template-columns:1fr 1fr!important;gap:8px!important}.ca-kpis .ca-card{padding:12px!important;min-height:0!important}.ca-kpis .ca-v{font-size:1.25rem!important}
+  .ca-panels{grid-template-columns:1fr!important}
+  .ca-filters{gap:8px}.ca-filters label,.ca-filters .dash-select{width:100%}
+  .dash-select,.ca-btn,textarea,input{font-size:16px}
+  .ca-btn{min-height:40px}
+  .ca-msg .ca-filters{flex-direction:row}
+  .ca-ta{min-height:9rem}
+}
