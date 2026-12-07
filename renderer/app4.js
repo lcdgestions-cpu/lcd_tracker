@@ -13,7 +13,7 @@ dash.calc('commissions_all',{title:'Commissions avec logement',description:'Lign
 dash.calc('classement',{title:'Classement des logements',description:'Performance de chaque logement sur la période (ventes, remplissage, RevPAR, prix moyen), avec les filtres du classement.',inputs:['resa_enrichie','commissions_all','logements_data'],fn:(res,coms,logs)=>{
   const P=dash.params();
   let rows=window.caH.perf(res,coms,logs,P.cls_annee||P.annee||'',P.cls_mois||P.mois||'',P.cls_plateforme||P.plateforme||'',P.logement||'');
-  if(P.gestion)rows=rows.filter(r=>P.gestion==='alexandre'?/^velasco/i.test(r.proprietaire||''):P.gestion==='conciergerie'?(r.proprietaire&&!/^velasco/i.test(r.proprietaire)):!r.proprietaire);
+  rows=rows.filter(r=>P.gestion?r.gestion===P.gestion:r.gestion!=='menage');
   return rows.filter(r=>r.ventes>0||r.taux>0);
 }});
 
