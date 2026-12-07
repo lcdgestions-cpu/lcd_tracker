@@ -1,7 +1,7 @@
 {
   "name": "conciergerie-auronais",
   "productName": "Conciergerie des Auronais",
-  "version": "1.3.10",
+  "version": "1.3.11",
   "description": "Tableau de bord de la Conciergerie des Auronais (données Airtable en direct)",
   "author": "Alexandre VELASCO",
   "main": "main.js",
